@@ -483,6 +483,10 @@ public:
             engine.snapshotCapture(k, b, g);
             lastSnap = now; haveCapture = true;
             findOnset(); dirty = true;
+            peakK = 0.f; peakB = 0.f;
+            for (auto x : k) peakK = std::max(peakK, std::fabs(x));
+            for (auto x : b) peakB = std::max(peakB, std::fabs(x));
+            if (onset < 0) repaint();
         }
         if (!haveCapture) return;
         auto v = [this](const char* id) { return apvts.getRawParameterValue(id)->load(); };
@@ -535,8 +539,7 @@ public:
         if (!data.valid) {
             g2.setColour(lavender());
             g2.setFont(juce::FontOptions(13.0f));
-            g2.drawFittedText("Play the track with the kick routed into the sidechain.\nI will draw the last kick that has bass under it.",
-                              area.toNearestInt(), juce::Justification::centred, 3);
+            g2.drawFittedText(emptyReason(), area.toNearestInt(), juce::Justification::centred, 4);
             return;
         }
         const int n = data.n;
@@ -618,7 +621,14 @@ private:
     psy::LookData data;
     double windowMs = 40.0;
     int onset = -1;
-    bool haveCapture = false, dirty = true;
+    float peakK = 0.f, peakB = 0.f;
+    juce::String emptyReason() const {
+        if (!haveCapture || peakK < 0.003f)
+            return "NO KICK reaches the sidechain.\nPress Play, and check Sidechain > Audio From (the kick track) and Mode = Sidechain.";
+        if (peakB < 0.002f)
+            return "I hear the kick, but NO BASS in this track.\nPlay the bass together with the kick.";
+        return "Kick and bass found, but no clean kick with bass right after it.\nPlay a few kicks with the bass playing on them (not between kicks).";
+    }
     float lastKey = -1.0f;
     juce::uint32 lastSnap = 0;
 };
